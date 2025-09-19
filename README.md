@@ -5,7 +5,7 @@
 Automatically reopen the files and windows you had open. It's like you never left!
 
 <img alt="demo" src="https://github.com/user-attachments/assets/8a779b99-d556-48a4-bd9f-dc88fb080a8e" width="800">
-  
+
 [<img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/rmagatti/auto-session/tests.yml?style=for-the-badge&label=tests">](https://github.com/rmagatti/auto-session/actions/workflows/tests.yml)
 
 <!-- panvimdoc-ignore-end -->
@@ -203,7 +203,8 @@ local defaults = {
 ---@field post_restore_cmds? table executes after a session is restored
 ---@field pre_delete_cmds? table executes before a session is deleted
 ---@field post_delete_cmds? table executes after a session is deleted
----@field no_restore_cmds? table executes at VimEnter when no session is restored
+---@field no_restore_vim_enter_cmds? table executes at VimEnter when no session is restored
+---@field no_restore_cmds? table executes when no session is restored in all other cases
 ---@field pre_cwd_changed_cmds? table executes before cwd is changed if cwd_change_handling is true
 ---@field post_cwd_changed_cmds? table executes after cwd is changed if cwd_change_handling is true
 ```
@@ -469,7 +470,8 @@ Command hooks exist in the format: {hook_name}
 - `{post_restore}`: executes _after_ a session is restored
 - `{pre_delete}`: executes _before_ a session is deleted
 - `{post_delete}`: executes _after_ a session is deleted
-- `{no_restore}`: executes _at_ `VimEnter` _when_ no session is restored
+- `{no_restore_vim_enter}`: executes _at_ `VimEnter` _when_ no session is restored
+- `{no_restore}`: executes _when_ no session is restored in all other cases.
 - `{pre_cwd_changed}`: executes _before_ a directory is changed (if `cwd_change_handling` is enabled)
 - `{post_cwd_changed}`: executes _after_ a directory is changed (if `cwd_change_handling` is enabled)
 

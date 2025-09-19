@@ -16,9 +16,9 @@ local function purge_orphaned_sessions()
   local session_files = Lib.get_session_list(AutoSession.get_root_dir())
   for _, session in ipairs(session_files) do
     if
-      not Lib.is_named_session(session.session_name)
-      -- don't want any annotations (e.g. git branch)
-      and vim.fn.isdirectory(session.display_name_component) == Lib._VIM_FALSE
+        not Lib.is_named_session(session.session_name)
+        -- don't want any annotations (e.g. git branch)
+        and vim.fn.isdirectory(session.display_name_component) == Lib._VIM_FALSE
     then
       Lib.logger.debug("purge: " .. session.session_name)
       table.insert(orphaned_sessions, session.session_name)
@@ -287,7 +287,7 @@ function M.setup_autocmds()
       if vim.g.in_pager_mode then
         -- Don't auto restore session in pager mode
         Lib.logger.debug("In pager mode, skipping auto restore")
-        AutoSession.run_cmds("no_restore")
+        AutoSession.run_cmds("no_restore_vim_enter")
         return
       end
 

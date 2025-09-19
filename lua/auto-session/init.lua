@@ -501,7 +501,7 @@ function AutoSession.start()
         if not vim.tbl_isempty(purged_sessions) then
           Lib.logger.info(
             "Deleted old sessions:\n"
-              .. table.concat(vim.tbl_map(Lib.escaped_session_name_to_session_name, purged_sessions), "\n")
+            .. table.concat(vim.tbl_map(Lib.escaped_session_name_to_session_name, purged_sessions), "\n")
           )
         end
       end)
@@ -526,9 +526,9 @@ function AutoSession.auto_restore_session_at_vim_enter()
 
   -- Is there exactly one argument and is it a directory?
   if
-    Config.args_allow_single_directory
-    and #launch_argv == 1
-    and vim.fn.isdirectory(launch_argv[1]) == Lib._VIM_TRUE
+      Config.args_allow_single_directory
+      and #launch_argv == 1
+      and vim.fn.isdirectory(launch_argv[1]) == Lib._VIM_TRUE
   then
     -- Get the full path of the directory and make sure it doesn't have a trailing path_separator
     -- to make sure we find the session
@@ -566,10 +566,10 @@ function AutoSession.auto_restore_session_at_vim_enter()
       if last_session_name then
         Lib.logger.debug("Found last session: " .. last_session_name)
         if
-          AutoSession.restore_session(
-            last_session_name,
-            { show_message = Config.show_auto_restore_notif, is_startup_autorestore = true }
-          )
+            AutoSession.restore_session(
+              last_session_name,
+              { show_message = Config.show_auto_restore_notif, is_startup_autorestore = true }
+            )
         then
           return true
         end
@@ -579,8 +579,8 @@ function AutoSession.auto_restore_session_at_vim_enter()
   end
 
   -- No session was restored, dispatch no-restore hook
-  Lib.logger.debug("No session restored, call no_restore hooks")
-  AutoSession.run_cmds("no_restore")
+  Lib.logger.debug("No session restored, call no_restore_vim_enter hooks")
+  AutoSession.run_cmds("no_restore_vim_enter")
 
   return false
 end
@@ -691,6 +691,7 @@ function AutoSession.restore_session(session_name, opts)
     end
   end
 
+  local session_found = false
   if vim.fn.filereadable(session_path) ~= 1 then
     Lib.logger.debug("restore_session session does not exist: " .. session_path)
 
@@ -704,32 +705,45 @@ function AutoSession.restore_session(session_name, opts)
       if opts.show_message == nil or opts.show_message then
         vim.notify("Could not restore session: " .. Lib.get_session_display_name(escaped_session_name))
       end
-      return false
-    end
+      Lib.logger.debug("restore_session no legacy session found: " .. legacy_session_path)
+    else
+      session_found = true
 
-    Lib.logger.debug("restore_session renaming legacy session: " .. legacy_escaped_session_name)
-    ---@diagnostic disable-next-line: undefined-field
-    if not uv.fs_rename(legacy_session_path, session_path) then
-      Lib.logger.debug(
-        "restore_session rename failed!",
-        { session_path = session_path, legacy_session_path = legacy_session_path }
-      )
-      return false
-    end
+      Lib.logger.debug("restore_session renaming legacy session: " .. legacy_escaped_session_name)
+      ---@diagnostic disable-next-line: undefined-field
+      if not uv.fs_rename(legacy_session_path, session_path) then
+        Lib.logger.debug(
+          "restore_session rename failed!",
+          { session_path = session_path, legacy_session_path = legacy_session_path }
+        )
+        return false
+      end
 
-    -- Check for user commands
-    local legacy_user_commands_path = legacy_session_path:gsub("%.vim", "x.vim")
-    local user_commands_path = session_path:gsub("%.vim", "x.vim")
+      -- Check for user commands
+      local legacy_user_commands_path = legacy_session_path:gsub("%.vim", "x.vim")
+      local user_commands_path = session_path:gsub("%.vim", "x.vim")
 
-    -- If there is a legacy commands file and it's not actually a session and there is already a user commands file,
-    -- then migrate
-    if vim.fn.filereadable(legacy_user_commands_path) == 1 and not Lib.is_session_file(legacy_user_commands_path) then
-      if vim.fn.filereadable(user_commands_path) == 0 then
-        Lib.logger.debug("restore_session Renaming legacy user commands" .. legacy_user_commands_path)
-        uv.fs_rename(legacy_user_commands_path, user_commands_path)
+      -- If there is a legacy commands file and it's not actually a session and there is already a user commands file,
+      -- then migrate
+      if vim.fn.filereadable(legacy_user_commands_path) == 1 and not Lib.is_session_file(legacy_user_commands_path) then
+        if vim.fn.filereadable(user_commands_path) == 0 then
+          Lib.logger.debug("restore_session Renaming legacy user commands" .. legacy_user_commands_path)
+          uv.fs_rename(legacy_user_commands_path, user_commands_path)
+        end
       end
     end
+  else
+    session_found = true
   end
+
+  if not session_found then
+    Lib.logger.debug("No session restored, call no_restore hooks")
+    AutoSession.run_cmds("no_restore")
+    return false
+  end
+
+
+  Lib.logger.debug("restore_session found existing session " .. session_path)
 
   return AutoSession.restore_session_file(session_path, opts)
 end
@@ -822,7 +836,7 @@ function AutoSession.restore_session_file(session_path, opts)
   if not success then
     ---@type fun(error_msg:string): disable_auto_save:boolean
     local error_handler = type(Config.restore_error_handler) == "function" and Config.restore_error_handler
-      or restore_error_handler
+        or restore_error_handler
     if not error_handler(result) then
       Lib.logger.debug("Error while restoring, disabling autosave")
       Config.auto_save = false
